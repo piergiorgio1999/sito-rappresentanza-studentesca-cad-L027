@@ -39,8 +39,8 @@
       if (Array.isArray(data.aiuole)) group.add(layer(c, data.aiuole, Y_AIUOLE, 0x5f8a3e, 'aiuole-campus'));
       c.scene.add(group);
       const sync = () => {
-        const ex = c.scene.getObjectByName('minerva'), ed = c.scene.getObjectByName('edifici');
-        group.visible = (ex ? ex.visible : true) && (ed ? ed.visible : true);
+        const ex = c.scene.getObjectByName('minerva');
+        group.visible = ex ? ex.visible : true;
       };
       sync(); setInterval(sync, 250);
       c.asfaltoAiuole = group;
