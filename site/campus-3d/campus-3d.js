@@ -3116,7 +3116,9 @@ uniform sampler2D roofPhoto; uniform sampler2D roofBlu; uniform vec2 roofRep; un
     // Le UV di localSlab sono in metri: la stessa tessera di 2 × 2 m del cortile
     // si ripete in tutti e quattro i pergolati, senza dilatare i cubetti.
     const stone = courtOnce('pergolato|sanpietrini', () => new THREE.MeshStandardMaterial({ map: sanpietriniTex(2), roughness: 0.95 }));
-    const path = localSlab(rectPts(u0 - 0.2, u1 + 0.2, v0 + 0.14, v1 - 0.14), 0, 0.04, stone); path.castShadow = false; g.add(path);
+    // Il prato dell'aiuola (cordolo 0,18 m → prato fino a 0,14 m) copre il piano 0…0,04 del vecchio vialetto: lo si alza
+    // fino a 0,16 m, sopra l'erba e sotto i cordoli di travertino (0,20 m), così i sanpietrini restano visibili.
+    const path = localSlab(rectPts(u0 - 0.2, u1 + 0.2, v0 + 0.14, v1 - 0.14), 0, 0.16, stone); path.castShadow = false; g.add(path);
     for (const v of [v0, v1]) g.add(localSlab(rectPts(u0 - 0.2, u1 + 0.2, v - 0.14, v + 0.14), 0, 0.2, trav));
     // archi e correnti
     const n = Math.max(1, Math.round((u1 - u0) / passo));
