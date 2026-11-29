@@ -3104,7 +3104,7 @@ uniform sampler2D roofPhoto; uniform sampler2D roofBlu; uniform vec2 roofRep; un
     return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, r, 6, false);
   }
   // pergolato come nelle foto Street View del 2015: galleria di archi a tutto sesto in tondino di ferro scuro, uno ogni `passo`,
-  // sui cordoli di travertino ai due lati di un vialetto a lastre irregolari; vite fitta su tetto e fianchi (da fuori una siepe
+  // sui cordoli di travertino ai due lati di un vialetto a sanpietrini, come nel cortile dell'azoto; vite fitta su tetto e fianchi (da fuori una siepe
   // lunga e arrotondata, aperta ad arco alle estremità, l'interno resta percorribile). Solo la galleria: prato, aiuole, ringhiera
   // e lampioni stanno altrove (i lampioni sono elementi `lampione` a sé).
   // u, v: arco e vialetto (da asse a asse dei cordoli); altezza: cima dell'arco
@@ -3113,7 +3113,9 @@ uniform sampler2D roofPhoto; uniform sampler2D roofBlu; uniform vec2 roofRep; un
     const passo = Math.max(0.8, Number(el.passo) || 1.8), trav = travPhoto(1.2);
     const iron = courtOnce('pergolato|ferro', () => plainMat(0x34383a, 0.55, 0.55));
     // vialetto e cordoli
-    const stone = courtOnce('pergolato|lastre', () => { const t = opusTex(); t.repeat.set(1 / 2.4, 1 / 2.4); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }); });
+    // Le UV di localSlab sono in metri: la stessa tessera di 2 × 2 m del cortile
+    // si ripete in tutti e quattro i pergolati, senza dilatare i cubetti.
+    const stone = courtOnce('pergolato|sanpietrini', () => new THREE.MeshStandardMaterial({ map: sanpietriniTex(2), roughness: 0.95 }));
     const path = localSlab(rectPts(u0 - 0.2, u1 + 0.2, v0 + 0.14, v1 - 0.14), 0, 0.04, stone); path.castShadow = false; g.add(path);
     for (const v of [v0, v1]) g.add(localSlab(rectPts(u0 - 0.2, u1 + 0.2, v - 0.14, v + 0.14), 0, 0.2, trav));
     // archi e correnti
