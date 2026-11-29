@@ -488,6 +488,12 @@
           if (o.name === 'terra' && o.parent) { terra.push(o); return; }
           if (o.isMesh) {
             o.material = dossierMaterials[o.name] || travPlain;
+            // Il GLB non ha normali: senza, il MeshStandardMaterial rende tutto nero.
+            // Geometria non indicizzata + normali calcolate = ombreggiatura piatta, spigoli netti.
+            if (!o.geometry.attributes.normal) {
+              if (o.geometry.index) o.geometry = o.geometry.toNonIndexed();
+              o.geometry.computeVertexNormals();
+            }
             o.castShadow = true; o.receiveShadow = true;
           }
         });
