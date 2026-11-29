@@ -471,9 +471,23 @@
       }))
       .then((gltf) => {
         const model = gltf.scene;
+        // Il GLB non definisce materiali: il default metallico lo rende quasi nero.
+        // Riprende i toni giallo/travertino del modello procedurale senza cambiare geometria.
+        const dossierMaterials = {
+          intonaco: std(P.LITO_COL ?? 0xd6a66b, { roughness: 0.88 }),
+          vetro: glassDark,
+          cornici: travPlain,
+          infissi: metal,
+          griglie: metal,
+          portali: travDark,
+          copertura: roofMat,
+        };
         model.traverse((o) => {
-          if (o.name === 'piazzale' && o.parent) o.parent.remove(o);
-          if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+          if ((o.name === 'piazzale' || o.name === 'terra') && o.parent) { o.parent.remove(o); return; }
+          if (o.isMesh) {
+            o.material = dossierMaterials[o.name] || travPlain;
+            o.castShadow = true; o.receiveShadow = true;
+          }
         });
         // I nodi del GLB includono già la conversione Z-up → Y-up. Una seconda
         // rotazione qui distendeva il fabbricato sul fianco (24 m in verticale).

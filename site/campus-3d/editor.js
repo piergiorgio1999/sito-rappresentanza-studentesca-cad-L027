@@ -17,6 +17,7 @@
   const LOCAL_EDITS_KEY = 'campus-sapienza-3d-edits-v1';
   const ORARI_ORIGIN = 'https://orari-chimica.pages.dev';
   const ORARI_BRIDGE = ORARI_ORIGIN + '/campus-3d/editor-bridge.html';
+  const bridgeUrl = () => ORARI_BRIDGE + '?origin=' + encodeURIComponent(location.origin);
   const ROOTS = ['chimica-esterni', 'cortile-modello', 'alberi', 'edifici', 'minerva', 'planimetria', 'fisica-marconi',
     'matematica-castelnuovo', 'fisica-fermi', 'ingresso-aldo-moro', 'interno-aldo-moro', 'raccordo-asfalto'];
   const KEYS = ['u0', 'u1', 'v0', 'v1', 'h0', 'h1'];
@@ -159,7 +160,7 @@
     if (bytes > 256 * 1024) { hint('Le modifiche superano il limite di trasferimento (256 KB).'); return; }
     if (!bridgeWindow || bridgeWindow.closed || !bridgeReady) {
       bridgeReady = false;
-      bridgeWindow = window.open(ORARI_BRIDGE, 'orari-chimica-editor', 'popup,width=620,height=560');
+      bridgeWindow = window.open(bridgeUrl(), 'orari-chimica-editor', 'popup,width=620,height=560');
       hint(bridgeWindow ? 'Completa o verifica l’accesso a Orari Chimica nella finestra aperta, poi premi di nuovo «Applica».' : 'Consenti la finestra di collegamento a Orari Chimica e riprova.');
       return;
     }
@@ -172,7 +173,7 @@
     if (bridgeReady && bridgeWindow && !bridgeWindow.closed) { sendEditsToOrari(); return; }
     applyPending = true;
     bridgeReady = false;
-    bridgeWindow = window.open(ORARI_BRIDGE, 'orari-chimica-editor', 'popup,width=620,height=560');
+    bridgeWindow = window.open(bridgeUrl(), 'orari-chimica-editor', 'popup,width=620,height=560');
     hint(bridgeWindow ? 'Accedi a Orari Chimica nella finestra aperta: al termine le modifiche verranno applicate automaticamente.' : 'Consenti la finestra di collegamento a Orari Chimica e riprova.');
   }
   window.addEventListener('message', (event) => {
@@ -563,12 +564,12 @@
     const p = primitiveForBuilding(code);
     if (!p) { hint('Non trovo il gruppo 3D di ' + code + '.'); return; }
     select({ type: 'prim', p });
-    hint('Sposta o ridimensiona l’intero edificio. Option-clic su una parte per modificare solo quel solido.');
+    hint('Sposta o ridimensiona l’intero edificio. I suoi pezzi non sono modificabili separatamente.');
   }
   function primFromHit(h, buildingCode) {
     const o = h.object, root = o && rootOf(o);
     if (!o || !o.isMesh || !root || root.name === 'alberi') return null;
-    if (root.name === 'edifici' && (!o.userData || o.userData.code !== buildingCode)) return null; // evita le mesh aggregate del quartiere
+    if (root.name === 'edifici') return null; // le mesh dell'edificio condividono la trasformazione del gruppo: niente edit individuali sovrascritti
     const p = { mesh: o, inst: h.instanceId != null ? h.instanceId : null, path: pathOf(o), frameKey: frameKeyOf(o) };
     if (!p.path || !frameBy(p.frameKey)) return null;
     const b = primBox(p);
@@ -1430,7 +1431,9 @@
     for (const k of C.facciate.nomi) { const o = el('option', '', TEXTURE[k] || k); o.value = k; o.selected = k === (sel.palette || 'arancione'); wl.append(o); }
     wl.addEventListener('change', () => { sel.palette = wl.value; });
     sel.palette = sel.palette || 'arancione';
-    row.append(transformWhole, transformMesh, tool('togli', 'Togli finestre'), tool('aggiungi', 'Aggiungi finestre'), tool('muro', 'Texture di un muro'));
+    row.append(transformWhole);
+    if (rootOf(sel.mesh)?.name !== 'edifici') row.append(transformMesh);
+    row.append(tool('togli', 'Togli finestre'), tool('aggiungi', 'Aggiungi finestre'), tool('muro', 'Texture di un muro'));
     if (st.facciata || n) row.append(button('Ripristina originale', () => { facadeState.set(code, clone(base.facciate[code] || { facciata: null, finestre: [] })); applyFacade(code); saveFacade(code); buildingCard(); }));
     row.append(button('Fine', () => deselect(), true));
     openCard([el('h3', '', 'Edificio ' + code), el('p', 'ed-meta', 'Puoi spostare o ridimensionare il solido selezionato; per l’intero edificio restano disponibili texture e finestre.' + (n ? ` Celle modificate: ${n}.` : '')), el('label', '', sel.tutto || !w ? 'Texture della facciata (tutto l’edificio)' : 'Texture del lato toccato'), sl, allLabel, el('label', '', 'Texture per «Texture di un muro»'), wl, row], 'dock');

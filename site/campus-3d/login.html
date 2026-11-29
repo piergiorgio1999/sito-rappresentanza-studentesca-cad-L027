@@ -47,7 +47,19 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  function nextPage() { return new URLSearchParams(location.search).get('next') === 'editor-bridge.html' ? 'editor-bridge.html' : 'editor.html'; }
+  function nextPage() {
+    var next = new URLSearchParams(location.search).get('next');
+    if (next === 'editor-bridge.html') return next;
+    if (next) {
+      try {
+        var url = new URL(next, location.href), origin = url.searchParams.get('origin');
+        if (url.origin === location.origin && url.pathname === new URL('editor-bridge.html', location.href).pathname &&
+            ['https://orari-chimica.pages.dev', 'https://campus-sapienza-3d.pi-er-gi.chatgpt.site'].includes(origin))
+          return 'editor-bridge.html?origin=' + encodeURIComponent(origin);
+      } catch (_) { /* destinazione non valida: apri l'editor protetto */ }
+    }
+    return 'editor.html';
+  }
   function say(text, kind) {
     $('msg').textContent = text || '';
     $('msg').className = 'msg' + (kind ? ' ' + kind : '');
