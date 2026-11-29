@@ -481,13 +481,17 @@
           portali: travDark,
           copertura: roofMat,
         };
+        // Il volume «terra» si stacca dopo il traverse: rimuoverlo mentre three.js scorre
+        // l'albero lascia un figlio undefined e il caricamento dell'intero GLB fallisce.
+        const terra = [];
         model.traverse((o) => {
-          if (o.name === 'terra' && o.parent) { o.parent.remove(o); return; }
+          if (o.name === 'terra' && o.parent) { terra.push(o); return; }
           if (o.isMesh) {
             o.material = dossierMaterials[o.name] || travPlain;
             o.castShadow = true; o.receiveShadow = true;
           }
         });
+        terra.forEach((o) => o.parent && o.parent.remove(o));
         // I nodi del GLB includono già la conversione Z-up → Y-up. Una seconda
         // rotazione qui distendeva il fabbricato sul fianco (24 m in verticale).
         model.position.set(-38.3568, 0, 30.0194); // baricentro area dei corpi, non del piazzale
@@ -511,7 +515,7 @@
         group.userData.dossierLoaded = true;
         window.dispatchEvent(new CustomEvent('campus3d-model-loaded', { detail: { root: 'fisica-marconi' } }));
       })
-      .catch(() => { /* il modello procedurale resta visibile se il GLB non è disponibile */ });
+      .catch((err) => { console.error('fisica-marconi: dossier CU013 non caricato, resta il modello procedurale', err); });
 
     /* ---------------- visibilità e sostituzione dell'estrusione OSM ----------------
        Come matematica-castelnuovo.js con CU006: questo modulo prende il posto dell'estrusione
