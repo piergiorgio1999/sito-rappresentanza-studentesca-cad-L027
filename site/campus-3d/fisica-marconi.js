@@ -491,6 +491,19 @@
         // I nodi del GLB includono già la conversione Z-up → Y-up. Una seconda
         // rotazione qui distendeva il fabbricato sul fianco (24 m in verticale).
         model.position.set(-38.3568, 0, 30.0194); // baricentro area dei corpi, non del piazzale
+        /* Rientranza d'ingresso (locale dossier x 53,85–60,40; y 19,30–25,60; GLB: Z = −y).
+           Il dossier la lascia vuota fino a quota 0: aggiungiamo pavimento a 1,58 m (terreno
+           davanti all'ala est), balcone del 1° piano (5,60–5,94 m) e parapetto pieno
+           (fino a 7,31 m, come la cornice esistente). Stessa pasta dell'intonaco. */
+        const addBox = (x0, x1, y0, y1, z0, z1, name) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), dossierMaterials.intonaco);
+          m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+          m.name = name; m.castShadow = true; m.receiveShadow = true;
+          model.add(m);
+        };
+        addBox(53.85, 60.4, 0, 1.58, -25.6, -19.3, 'ingresso-pavimento');
+        addBox(53.85, 60.4, 5.6, 5.94, -25.6, -19.3, 'ingresso-balcone');
+        addBox(53.85, 60.4, 5.94, 7.31, -19.55, -19.3, 'ingresso-parapetto');
         model.name = 'marconi-dossier-cu013';
         model.userData.source = 'Marconi_CU013_dossier_integrale.zip';
         group.add(model);
