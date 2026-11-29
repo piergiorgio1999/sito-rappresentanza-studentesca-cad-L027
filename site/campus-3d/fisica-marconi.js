@@ -456,10 +456,9 @@
       if (o.isMesh && o.name !== 'finestra') { o.castShadow = true; o.receiveShadow = true; }
     });
     group.renderOrder = 2;
-    /* Mantiene il modello procedurale come ripiego. Il dossier CU013 è una mesh Z-up,
-       orientata sugli assi dell'edificio: la ruotiamo in Y-up e ne allineiamo il baricentro
-       dell'impronta al centroide OSM già usato sopra. Il piazzale incluso nel GLB viene escluso
-       per lasciare visibili strada e percorsi della Città Universitaria. */
+    /* Mantiene il modello procedurale come ripiego. Il dossier CU013 include il piazzale
+       rialzato e le sue scale: li conserviamo. Escludiamo solo il volume «terra» sotto quota
+       zero, che coprirebbe le superfici circostanti della mappa. */
     const fallback = new THREE.Group(); fallback.name = 'marconi-procedurale';
     while (group.children.length) fallback.add(group.children[0]);
     group.add(fallback);
@@ -483,7 +482,7 @@
           copertura: roofMat,
         };
         model.traverse((o) => {
-          if ((o.name === 'piazzale' || o.name === 'terra') && o.parent) { o.parent.remove(o); return; }
+          if (o.name === 'terra' && o.parent) { o.parent.remove(o); return; }
           if (o.isMesh) {
             o.material = dossierMaterials[o.name] || travPlain;
             o.castShadow = true; o.receiveShadow = true;
