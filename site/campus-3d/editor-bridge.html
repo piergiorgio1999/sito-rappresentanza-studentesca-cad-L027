@@ -23,8 +23,12 @@
 <script>
 (() => {
   'use strict';
-  const SITE_ORIGIN = 'https://campus-sapienza-3d.pi-er-gi.chatgpt.site';
+  const LEGACY_ORIGIN = 'https://campus-sapienza-3d.pi-er-gi.chatgpt.site';
+  const ALLOWED_ORIGINS = new Set([LEGACY_ORIGIN, 'https://orari-chimica.pages.dev']);
+  const requestedOrigin = new URL(location.href).searchParams.get('origin');
+  const SITE_ORIGIN = ALLOWED_ORIGINS.has(requestedOrigin) ? requestedOrigin : LEGACY_ORIGIN;
   const status = document.getElementById('status'), login = document.getElementById('login');
+  login.href = 'login.html?next=' + encodeURIComponent('editor-bridge.html?origin=' + encodeURIComponent(SITE_ORIGIN));
   const say = (text, error) => { status.textContent = text; status.classList.toggle('error', Boolean(error)); };
   const reply = (type, data = {}) => { if (window.opener && !window.opener.closed) window.opener.postMessage({ type, ...data }, SITE_ORIGIN); };
   const validEdits = (edits) => {

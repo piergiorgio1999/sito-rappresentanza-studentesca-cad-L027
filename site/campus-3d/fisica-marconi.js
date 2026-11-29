@@ -152,6 +152,19 @@
     else setTimeout(() => whenReady(fn), 500);
   }
 
+  function ensureGltfLoader() {
+    if (typeof THREE.GLTFLoader === 'function') return Promise.resolve();
+    if (window.__campus3dGltfLoaderPromise) return window.__campus3dGltfLoaderPromise;
+    window.__campus3dGltfLoaderPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'vendor/GLTFLoader.js?v=128';
+      script.onload = () => typeof THREE.GLTFLoader === 'function' ? resolve() : reject(new Error('GLTFLoader non inizializzato'));
+      script.onerror = () => reject(new Error('GLTFLoader non disponibile'));
+      document.head.append(script);
+    });
+    return window.__campus3dGltfLoaderPromise;
+  }
+
   /* Litoceramica: listelli rettangolari posati a corsi orizzontali sfalsati, giunti chiari
      sottili. Il riquadro disegnato vale TILE_L metri di lato, così il repeat si calcola in metri. */
   const TILE_L = 3.0;
@@ -443,7 +456,62 @@
       if (o.isMesh && o.name !== 'finestra') { o.castShadow = true; o.receiveShadow = true; }
     });
     group.renderOrder = 2;
+    /* Mantiene il modello procedurale come ripiego. Il dossier CU013 include il piazzale
+       rialzato e le sue scale: li conserviamo. Escludiamo solo il volume «terra» sotto quota
+       zero, che coprirebbe le superfici circostanti della mappa. */
+    const fallback = new THREE.Group(); fallback.name = 'marconi-procedurale';
+    while (group.children.length) fallback.add(group.children[0]);
+    group.add(fallback);
     scene.add(group);
+
+    ensureGltfLoader()
+      .then(() => new Promise((resolve, reject) => {
+        new THREE.GLTFLoader().load('models/marconi-cu013-dossier.glb', resolve, undefined, reject);
+      }))
+      .then((gltf) => {
+        const model = gltf.scene;
+        // Il GLB non definisce materiali: il default metallico lo rende quasi nero.
+        // Riprende i toni giallo/travertino del modello procedurale senza cambiare geometria.
+        const dossierMaterials = {
+          intonaco: std(P.LITO_COL ?? 0xd6a66b, { roughness: 0.88 }),
+          vetro: glassDark,
+          cornici: travPlain,
+          infissi: metal,
+          griglie: metal,
+          portali: travDark,
+          copertura: roofMat,
+        };
+        model.traverse((o) => {
+          if (o.name === 'terra' && o.parent) { o.parent.remove(o); return; }
+          if (o.isMesh) {
+            o.material = dossierMaterials[o.name] || travPlain;
+            o.castShadow = true; o.receiveShadow = true;
+          }
+        });
+        // I nodi del GLB includono già la conversione Z-up → Y-up. Una seconda
+        // rotazione qui distendeva il fabbricato sul fianco (24 m in verticale).
+        model.position.set(-38.3568, 0, 30.0194); // baricentro area dei corpi, non del piazzale
+        /* Rientranza d'ingresso (locale dossier x 53,85–60,40; y 19,30–25,60; GLB: Z = −y).
+           Il dossier la lascia vuota fino a quota 0: aggiungiamo pavimento a 1,58 m (terreno
+           davanti all'ala est), balcone del 1° piano (5,60–5,94 m) e parapetto pieno
+           (fino a 7,31 m, come la cornice esistente). Stessa pasta dell'intonaco. */
+        const addBox = (x0, x1, y0, y1, z0, z1, name) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), dossierMaterials.intonaco);
+          m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+          m.name = name; m.castShadow = true; m.receiveShadow = true;
+          model.add(m);
+        };
+        addBox(53.85, 60.4, 0, 1.58, -25.6, -19.3, 'ingresso-pavimento');
+        addBox(53.85, 60.4, 5.6, 5.94, -25.6, -19.3, 'ingresso-balcone');
+        addBox(53.85, 60.4, 5.94, 7.31, -19.55, -19.3, 'ingresso-parapetto');
+        model.name = 'marconi-dossier-cu013';
+        model.userData.source = 'Marconi_CU013_dossier_integrale.zip';
+        group.add(model);
+        fallback.visible = false;
+        group.userData.dossierLoaded = true;
+        window.dispatchEvent(new CustomEvent('campus3d-model-loaded', { detail: { root: 'fisica-marconi' } }));
+      })
+      .catch(() => { /* il modello procedurale resta visibile se il GLB non è disponibile */ });
 
     /* ---------------- visibilità e sostituzione dell'estrusione OSM ----------------
        Come matematica-castelnuovo.js con CU006: questo modulo prende il posto dell'estrusione

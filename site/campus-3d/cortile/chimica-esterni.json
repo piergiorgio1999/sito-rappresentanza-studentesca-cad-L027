@@ -586,6 +586,7 @@
    "tipo": "area",
    "nome": "Fisica (riflesso di Chimica): Pavimento in travertino davanti all'ingresso principale",
    "lato": 0,
+   "rimosso": true,
    "poligono": [
     [
      0.9,
@@ -611,6 +612,7 @@
    "tipo": "area",
    "nome": "Fisica (riflesso di Chimica): Vialetto in travertino dall'ingresso alla strada",
    "lato": 0,
+   "rimosso": true,
    "poligono": [
     [
      44.6,
@@ -644,6 +646,7 @@
     "altezza": 3.3
    },
    "rivestimento": {
+    "rimosso": true,
     "u": [
      41.5,
      54.45
@@ -655,6 +658,7 @@
     "FISICO"
    ],
    "tattile": {
+    "rimosso": true,
     "v": [
      0.3,
      21.5
