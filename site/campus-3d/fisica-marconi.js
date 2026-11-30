@@ -137,9 +137,10 @@
        Parapetto e porta sono schematici; le loro misure non compaiono nelle fonti. */
     BALC_RAIL_H = P.BALC_RAIL_H ?? 0.9; BALC_RAIL_PITCH = P.BALC_RAIL_PITCH ?? 1.2;
     BALC_DOOR_W = P.BALC_DOOR_W ?? 2.4; BALC_DOOR_H = P.BALC_DOOR_H ?? 2.2;
-    /* Piazzola rialzata in travertino dentro l'intaglio sud-est: profondità e numero di alzate
+    /* Piazzola rialzata in travertino dentro l'intaglio sud-est: arriva al filo dell'ala più
+       sporgente in avanti (z = 33,67 m nell'anello esterno); profondità e numero di alzate
        non documentati; la quota è quella dello zoccolo, le lastre sono i 60 cm documentati. */
-    PLAT_Z = P.PLAT_Z ?? 24.0; PLAT_H = P.PLAT_H ?? H_ZOCC; STEPS = P.STEPS ?? 5; LASTRA = P.LASTRA ?? 0.6;
+    PLAT_Z = P.PLAT_Z ?? 33.67; PLAT_H = P.PLAT_H ?? H_ZOCC; STEPS = P.STEPS ?? 5; LASTRA = P.LASTRA ?? 0.6;
     // corpi a quota diversa: 0 = non modellati, vedi intestazione
     H_OVEST = P.H_OVEST ?? 0; X_OVEST = P.X_OVEST ?? -29.6;
     H_EST = P.H_EST ?? 0; X_EST = P.X_EST ?? 13.6;
@@ -505,8 +506,8 @@
            Il dossier la lascia vuota fino a quota 0: aggiungiamo pavimento a 1,58 m (terreno
            davanti all'ala est), balcone del 1° piano (5,60–5,94 m) e parapetto pieno
            (fino a 7,31 m, come la cornice esistente). Stessa pasta dell'intonaco. */
-        const addBox = (x0, x1, y0, y1, z0, z1, name) => {
-          const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), dossierMaterials.intonaco);
+        const addBox = (x0, x1, y0, y1, z0, z1, name, mat) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat || dossierMaterials.intonaco);
           m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
           m.name = name; m.castShadow = true; m.receiveShadow = true;
           model.add(m);
@@ -514,6 +515,17 @@
         addBox(53.85, 60.4, 0, 1.58, -25.6, -19.3, 'ingresso-pavimento');
         addBox(53.85, 60.4, 5.6, 5.94, -25.6, -19.3, 'ingresso-balcone');
         addBox(53.85, 60.4, 5.94, 7.31, -19.55, -19.3, 'ingresso-parapetto');
+        // Cappello in travertino: sporge di 5 cm per lato e stacca il parapetto dalla fascia di facciata.
+        addBox(53.8, 60.45, 7.31, 7.43, -19.6, -19.25, 'ingresso-parapetto-cappello', dossierMaterials.cornici);
+        /* Piazzola davanti all'ingresso: nel dossier arriva solo a y = 10,18 m, mentre l'ala ovest,
+           la più sporgente in avanti, finisce a y = 0 (assonometria allegata alla #107). Si estende
+           la piazzola alla stessa quota e nella stessa pietra fino a quel filo (dal muro est
+           dell'ala ovest, x = 53,85, al limite est del piazzale del dossier, x = 86,68). La rampa
+           di 7 alzate a x 66–70,2 resta sotto il nuovo piano; se ne rifà una di 8 sul nuovo bordo. */
+        addBox(53.85, 86.68, 0, 1.58, -10.18, 0, 'piazzola-estensione', dossierMaterials.cornici);
+        for (let k = 0; k < 8; k += 1) {
+          addBox(66, 70.2, 0, 1.58 * (k + 1) / 8, 0, 0.32 * (8 - k), 'piazzola-estensione-gradino', dossierMaterials.cornici);
+        }
         model.name = 'marconi-dossier-cu013';
         model.userData.source = 'Marconi_CU013_dossier_integrale.zip';
         group.add(model);
