@@ -23,7 +23,7 @@ jobs:
         run: ./tools/scope-guard/test.sh
 
       - name: Test project-status
-        run: ./tools/project-status/test.sh
+        run: bash -x ./tools/project-status/test.sh
 
       - name: Test agent-config-check
         run: ./tools/agent-config-check/agent-config-check
