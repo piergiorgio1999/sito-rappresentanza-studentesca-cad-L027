@@ -3424,7 +3424,7 @@ new MutationObserver(()=>{ if(AVVISI.length) renderAvvisi(); }).observe($('text'
 if(matchMedia('(max-width:959px)').matches) $('cv').closest('.frame').after(document.querySelector('section.custom'));
 /* =================== IMPOSTAZIONI: salvataggio solo sul dispositivo =================== */
 const REM_KEY = 'orariChimicaRemember';
-const SITE_KEYS = [KEY, REM_KEY, 'lzMail', 'meCache', 'pressCache'];
+const SITE_KEYS = [KEY, REM_KEY, 'lzMail', 'meCache', 'pressCache', MP_POI_PREFS_KEY];
 function renderSettings(){
   const y=state.year;
   $('stYear').innerHTML=[1,2,3].map(n=>`<button type="button" data-sy="${n}" aria-pressed="${n===y}">${YEARS[n]}</button>`).join('');
