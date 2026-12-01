@@ -304,6 +304,10 @@ render_outline() {
 # introduced by the later substitutions would themselves be escaped.
 escape_label() {
     local s="$1"
+    # bash 5.2+ turns on patsub_replacement: an unquoted & in the replacement
+    # is the matched text, so "&lt;" becomes "<lt;" on ubuntu-latest.
+    # bash 3.2 (macOS) has no such option; ignore the missing shopt there.
+    shopt -u patsub_replacement 2>/dev/null || true
     s="${s//&/&amp;}"
     s="${s//\"/&quot;}"
     s="${s//</&lt;}"
