@@ -3116,9 +3116,11 @@ uniform sampler2D roofPhoto; uniform sampler2D roofBlu; uniform vec2 roofRep; un
     // Le UV di localSlab sono in metri: la stessa tessera di 2 × 2 m del cortile
     // si ripete in tutti e quattro i pergolati, senza dilatare i cubetti.
     const stone = courtOnce('pergolato|sanpietrini', () => new THREE.MeshStandardMaterial({ map: sanpietriniTex(2), roughness: 0.95 }));
-    // Il prato dell'aiuola (cordolo 0,18 m → prato fino a 0,14 m) copre il piano 0…0,04 del vecchio vialetto: lo si alza
-    // fino a 0,16 m, sopra l'erba e sotto i cordoli di travertino (0,20 m), così i sanpietrini restano visibili.
-    const path = localSlab(rectPts(u0 - 0.2, u1 + 0.2, v0 + 0.14, v1 - 0.14), 0, 0.16, stone); path.castShadow = false; g.add(path);
+    // Impronta del pergolato (vialetto + cordoli): il prato sotto di essa viene scartato (canale blu della maschera, vedi updateClipMask),
+    // quindi i sanpietrini non hanno erba sovrapposta. Il vialetto sta alla quota del prato dell'aiuola (cordolo 0,18 m − 0,04 m = 0,14 m):
+    // nessuna superficie coincide con un'altra, perché il prato lì non esiste più, e i cordoli (0,20 m) restano 6 cm più alti.
+    const foot = new THREE.Object3D(); foot.userData.impronta = { livello: 'pergolato', pts: rectPts(u0 - 0.2, u1 + 0.2, v0 - 0.14, v1 + 0.14) }; g.add(foot);
+    const path = localSlab(rectPts(u0 - 0.2, u1 + 0.2, v0 + 0.14, v1 - 0.14), 0, 0.14, stone); path.castShadow = false; g.add(path);
     for (const v of [v0, v1]) g.add(localSlab(rectPts(u0 - 0.2, u1 + 0.2, v - 0.14, v + 0.14), 0, 0.2, trav));
     // archi e correnti
     const n = Math.max(1, Math.round((u1 - u0) / passo));
@@ -3182,7 +3184,7 @@ uniform sampler2D roofPhoto; uniform sampler2D roofBlu; uniform vec2 roofRep; un
         if (el.prato) {
           const [u0, v0, u1, v1] = el.prato;
           const lawn = localSlab([[u0, v0], [u1, v0], [u1, v1], [u0, v1]], h, h + 0.04, new THREE.MeshStandardMaterial({ color: new THREE.Color(0x5f8a3e).convertSRGBToLinear(), roughness: 1 }));
-          lawn.castShadow = false; g.add(lawn);
+          lawn.castShadow = false; clipMeshes(lawn, 'pergolato'); g.add(lawn);
           const kerb = (pts) => g.add(localSlab(pts, h, h + 0.18, trav()));
           kerb([[u0 - 0.25, v0 - 0.25], [u1 + 0.25, v0 - 0.25], [u1 + 0.25, v0], [u0 - 0.25, v0]]);
           kerb([[u0 - 0.25, v1], [u1 + 0.25, v1], [u1 + 0.25, v1 + 0.25], [u0 - 0.25, v1 + 0.25]]);
@@ -3499,7 +3501,7 @@ uniform sampler2D roofPhoto; uniform sampler2D roofBlu; uniform vec2 roofRep; un
     const kerb = shapeOf(outer);
     kerb.holes.push(new THREE.Path(inner.slice().reverse().map(([u, v]) => new THREE.Vector2(u, v))));
     grp.add(shapeSlab(kerb, base, base + h, bedKerbMaterial()));
-    const fill = shapeSlab(shapeOf(inner), base, base + h - 0.06, bedMaterial(pr.terreno || 'prato')); fill.castShadow = false; grp.add(fill);
+    const fill = shapeSlab(shapeOf(inner), base, base + h - 0.06, bedMaterial(pr.terreno || 'prato')); fill.castShadow = false; clipMeshes(fill, 'pergolato'); grp.add(fill);
     return grp;
   }
   /* ---------- catalogo: ogni oggetto già costruito nel modello si può aggiungere dall'editor ---------- */
@@ -4823,7 +4825,7 @@ void main() {
   function clipMaterial(mat, livello) {
     const key = mat.uuid + '|' + livello;
     if (clipVariants.has(key)) return clipVariants.get(key);
-    const m = mat.clone(), ch = livello === 'aiuola' ? 'r' : 'g';
+    const m = mat.clone(), ch = livello === 'aiuola' ? 'r' : livello === 'pergolato' ? 'b' : 'g';
     if (!clipUniforms.clipBox.value) clipUniforms.clipBox.value = new THREE.Vector4();
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, clipUniforms);
@@ -4858,6 +4860,11 @@ void main() {
     const fill = (p, col) => { ctx.fillStyle = col; ctx.beginPath(); p.pts.forEach(([x, z], i) => { const X = (x - x0) / res, Y = (z - z0) / res; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }); ctx.closePath(); ctx.fill(); };
     for (const p of polys) if (p.livello === 'marciapiede') fill(p, '#00ff00');
     for (const p of polys) if (p.livello === 'aiuola') fill(p, '#ffff00');
+    // canale blu = proiezione dei pergolati: il prato (aiuole del cortile, aiuole dell'editor, terrazza) vi scompare, ricalcolata a ogni
+    // ricostruzione, cioè a ogni spostamento o modifica di un pergolato; sommato ('lighter') per non cancellare rosso e verde
+    ctx.globalCompositeOperation = 'lighter';
+    for (const p of polys) if (p.livello === 'pergolato') fill(p, '#0000ff');
+    ctx.globalCompositeOperation = 'source-over';
     const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = THREE.LinearFilter;
     clipUniforms.clipMap.value = tex; clipUniforms.clipBox.value = (clipUniforms.clipBox.value || new THREE.Vector4()).set(x0, z0, 1 / (W * res), 1 / (H * res)); clipUniforms.clipOn.value = 1;
     if (old) old.dispose();
@@ -4981,7 +4988,7 @@ void main() {
       const [u0, u1] = a.u, [v0, v1] = a.v, k = 0.2, hk = Number(a.cordolo) || 0.18;
       const ga = turned(g, a, (u0 + u1) / 2, (v0 + v1) / 2), imp = new THREE.Object3D();
       imp.userData.impronta = { livello: 'aiuola', pts: rect(u0, u1, v0, v1) }; ga.add(imp);
-      const lawn = localSlab(rect(u0, u1, v0, v1), 0, hk - 0.04, std('#5f8a3e', 1)); lawn.castShadow = false; ga.add(lawn);
+      const lawn = localSlab(rect(u0, u1, v0, v1), 0, hk - 0.04, std('#5f8a3e', 1)); lawn.castShadow = false; clipMeshes(lawn, 'pergolato'); ga.add(lawn);
       for (const pts of [rect(u0, u1, v0, v0 + k), rect(u0, u1, v1 - k, v1), rect(u0, u0 + k, v0, v1), rect(u1 - k, u1, v0, v1)]) ga.add(localSlab(pts, 0, hk, bedKerbMaterial()));
     }
     const F = el.fiori;
