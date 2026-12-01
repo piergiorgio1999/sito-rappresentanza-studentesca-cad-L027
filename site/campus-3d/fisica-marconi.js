@@ -518,15 +518,15 @@
         // Cappello in travertino: sporge di 5 cm per lato e stacca il parapetto dalla fascia di facciata.
         addBox(53.8, 60.45, 7.31, 7.43, -19.6, -19.25, 'ingresso-parapetto-cappello', dossierMaterials.cornici);
         /* Piazzola davanti all'ingresso. Misure ricavate dal piazzale del dossier (Marconi_Zup.obj,
-           gruppo «piazzale»): il piano ovest a +2,77 m va da x −3,5 a 53,85 e arriva a y = −4,32 m
-           davanti alla facciata (y = 0), con la scala di 12 alzate a x 49–53,85; il piano est a
-           +1,58 m (x 53,85–86,68) arrivava invece solo a y = 10,18 m, cioè 14,5 m più indietro.
-           PG (#107): le due piazzole devono arrivare alla stessa profondità, in linea retta e
-           perpendicolari alle pareti, e quella d'ingresso va spinta più avanti. Si estende quindi
-           il piano est, alla stessa quota e nella stessa pietra, fino a y = −4,32 m (stesso filo
-           del piano ovest). La rampa di 7 alzate a x 66–70,2 (y 7,94–10,18) resta sepolta sotto
-           il nuovo piano; se ne rifà una uguale (7 alzate da 0,32 m) sul nuovo bordo. */
-        const FRONT_Y = -4.32;
+           gruppo «piazzale»): il piano ovest a +2,77 m (x −3,5…53,85) arriva a y = −4,00 m davanti
+           alla facciata (y = 0); solo la scalinata a x 49–53,85 prosegue più avanti, fino a −7,84 m.
+           Il piano est a +1,58 m (x 53,85…86,68) arrivava invece solo a y = 10,18 m, cioè 14,2 m più
+           indietro. PG (#107): le due piazzole devono arrivare alla stessa profondità, in linea retta
+           e perpendicolari alle pareti, e quella d'ingresso va spinta più avanti. Si estende quindi il
+           piano est, alla stessa quota e nella stessa pietra, fino a y = −4,00 m (stesso filo del piano
+           ovest). La rampa di 7 alzate a x 66–70,2 (y 7,94–10,18) resta sepolta sotto il nuovo piano;
+           se ne rifà una uguale (7 alzate da 0,32 m) sul nuovo bordo. */
+        const FRONT_Y = -4.00;
         addBox(53.85, 86.68, 0, 1.58, -10.18, -FRONT_Y, 'piazzola-estensione', dossierMaterials.cornici);
         for (let k = 0; k < 7; k += 1) {
           addBox(66, 70.2, 0, 1.38 - 0.1983 * k, -FRONT_Y + 0.32 * k, -FRONT_Y + 0.32 * (k + 1), 'piazzola-estensione-gradino', dossierMaterials.cornici);
