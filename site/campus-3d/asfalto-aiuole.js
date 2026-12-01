@@ -9,14 +9,10 @@
 (function () {
   'use strict';
   const Y_ASFALTO = -0.05, Y_AIUOLE = -0.03;
-  const started = Date.now();
 
-  /* L'asfalto usa la texture del raccordo fra l'ingresso Aldo Moro e la Minerva (raccordo-asfalto.js),
-     con la stessa scala in metri (TILE); se il raccordo non arriva entro 20 s resta il colore pieno. */
   function whenReady(fn) {
     const c = window.campus3d;
-    const ready = window.MAPPA3D_READY === true && typeof THREE !== 'undefined' && c && c.scene && typeof c.pdfToWorld === 'function' && c.scene.getObjectByName('edifici');
-    if (ready && (c.raccordoAsfalto || Date.now() - started > 20000)) fn(c);
+    if (window.MAPPA3D_READY === true && typeof THREE !== 'undefined' && c && c.scene && typeof c.pdfToWorld === 'function' && c.scene.getObjectByName('edifici')) fn(c);
     else setTimeout(() => whenReady(fn), 500);
   }
 
@@ -26,7 +22,15 @@
     return map;
   }
 
-  function layer(c, multi, y, color, name, map) {
+  /* L'asfalto prende la texture del raccordo fra l'ingresso Aldo Moro e la Minerva (raccordo-asfalto.js),
+     con la stessa scala in metri (TILE), appena il raccordo c'è; finché manca (al massimo 20 s) resta il colore pieno. */
+  function applyRaccordoTexture(c, mesh, started = Date.now()) {
+    const map = raccordoMap(c);
+    if (map) { mesh.material.map = map; mesh.material.color.set(0xffffff); mesh.material.needsUpdate = true; }
+    else if (Date.now() - started < 20000) setTimeout(() => applyRaccordoTexture(c, mesh, started), 500);
+  }
+
+  function layer(c, multi, y, color, name) {
     const shapes = [];
     for (const poly of multi) {
       const pts = (ring) => ring.map(([x, yy]) => { const p = c.pdfToWorld(x, yy); return new THREE.Vector2(p.x, -p.z); });
@@ -35,14 +39,14 @@
       shapes.push(shape);
     }
     const geometry = new THREE.ShapeGeometry(shapes, 1);
-    if (map) {
+    {
       const P = (window.MAPPA3D_OVERRIDES && window.MAPPA3D_OVERRIDES.raccordo) || {}, tile = P.TILE ?? 32;
       const uv = geometry.attributes.uv;
       for (let i = 0; i < uv.count; i += 1) uv.setXY(i, uv.getX(i) / tile, uv.getY(i) / tile);
       uv.needsUpdate = true;
     }
     geometry.rotateX(-Math.PI / 2);
-    const material = new THREE.MeshStandardMaterial({ color: map ? 0xffffff : color, map: map || null, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
+    const material = new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = name; mesh.position.y = y; mesh.receiveShadow = true;
     return mesh;
@@ -51,7 +55,10 @@
   function build(c) {
     fetch('asfalto-aiuole.json?v=1').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))).then((data) => {
       const group = new THREE.Group(); group.name = 'asfalto-aiuole';
-      if (Array.isArray(data.asfalto)) group.add(layer(c, data.asfalto, Y_ASFALTO, 0x4a4d50, 'asfalto-campus', raccordoMap(c)));
+      if (Array.isArray(data.asfalto)) {
+        const asfalto = layer(c, data.asfalto, Y_ASFALTO, 0x4a4d50, 'asfalto-campus');
+        group.add(asfalto); applyRaccordoTexture(c, asfalto);
+      }
       if (Array.isArray(data.aiuole)) group.add(layer(c, data.aiuole, Y_AIUOLE, 0x5f8a3e, 'aiuole-campus'));
       c.scene.add(group);
       const sync = () => {
