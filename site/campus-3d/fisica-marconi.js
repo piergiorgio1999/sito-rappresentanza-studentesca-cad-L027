@@ -481,13 +481,15 @@
           portali: travDark,
           copertura: roofMat,
         };
+        const terra = [];
         model.traverse((o) => {
-          if (o.name === 'terra' && o.parent) { o.parent.remove(o); return; }
+          if (o.name === 'terra') { terra.push(o); return; }
           if (o.isMesh) {
             o.material = dossierMaterials[o.name] || travPlain;
             o.castShadow = true; o.receiveShadow = true;
           }
         });
+        terra.forEach((n) => n.parent?.remove(n)); // non si rimuovono nodi dentro traverse
         // I nodi del GLB includono già la conversione Z-up → Y-up. Una seconda
         // rotazione qui distendeva il fabbricato sul fianco (24 m in verticale).
         model.position.set(-38.3568, 0, 30.0194); // baricentro area dei corpi, non del piazzale
@@ -511,7 +513,7 @@
         group.userData.dossierLoaded = true;
         window.dispatchEvent(new CustomEvent('campus3d-model-loaded', { detail: { root: 'fisica-marconi' } }));
       })
-      .catch(() => { /* il modello procedurale resta visibile se il GLB non è disponibile */ });
+      .catch((err) => console.warn('CU013 GLB non caricato:', err)); // il modello procedurale resta visibile
 
     /* ---------------- visibilità e sostituzione dell'estrusione OSM ----------------
        Come matematica-castelnuovo.js con CU006: questo modulo prende il posto dell'estrusione
@@ -530,7 +532,7 @@
         const u = o.userData || {};
         if (u.code === CODE || u.facadeCode === CODE) {
           if (on) { if (o.visible) { o.userData.marconiHidden = true; o.visible = false; } }
-          else if (o.userData.marconiHidden) { o.userData.marconiHidden = false; o.visible = true; }
+          else if (o.userData.marconiHidden) { o.userData.marconiHidden = false; if (!o.userData.edHid) o.visible = true; }
         }
       });
     };
