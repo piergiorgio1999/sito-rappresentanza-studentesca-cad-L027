@@ -13,7 +13,9 @@
   //   della facciata e si tolgono o aggiungono finestre cella per cella.
   //   Tutto finisce nella collezione "modifiche" del db dell'artifact, che Claude riporta nei file.
   const SNAP = 0.05, MIN = 0.05, HANDLE_PX = 28;
-  const runtimeOnly = new URL(document.currentScript?.src || location.href, location.href).searchParams.has('runtime');
+  // la mappa pubblica (runtime) è in sola lettura; l'anteprima dell'editor protetto la apre in un iframe con ?edit=1
+  const editEmbed = new URLSearchParams(location.search).get('edit') === '1' && window.parent !== window;
+  const runtimeOnly = new URL(document.currentScript?.src || location.href, location.href).searchParams.has('runtime') && !editEmbed;
   const LOCAL_EDITS_KEY = 'campus-sapienza-3d-edits-v1';
   const ORARI_ORIGIN = 'https://orari-chimica.pages.dev';
   const ORARI_BRIDGE = ORARI_ORIGIN + '/campus-3d/editor-bridge.html';
@@ -549,6 +551,8 @@
       detail.userData.code = code;
       return { mesh: detail, members: [detail], groupCode: code, inst: null, path: 'building-group:' + code, frameKey: 'lato0' };
     }
+    const grouped = scene.getObjectByName('building-group:' + code); // già creato da una modifica precedente: ne porta la trasformazione
+    if (grouped) return { mesh: grouped, members: [grouped], groupCode: code, inst: null, path: 'building-group:' + code, frameKey: 'lato0' };
     const root = scene.getObjectByName('edifici'), members = [];
     root?.traverse((o) => { if (o.isMesh && o.userData && o.userData.code === code) members.push(o); });
     return members.length ? { mesh: members[0], members, groupCode: code, inst: null, path: 'building-group:' + code, frameKey: 'lato0' } : null;
@@ -587,6 +591,15 @@
     f.updateWorldMatrix(true, false); m.updateWorldMatrix(true, false);
     const F = f.matrixWorld, G = new T.Matrix4().multiplyMatrices(F, boxMatrix(o, n)).multiply(new T.Matrix4().copy(F).invert());
     if (p.members) {
+      if (p.groupCode && !p.members.every((x) => x.name === 'building-group:' + p.groupCode)) { // mesh dell'estrusione OSM: un solo gruppo per codice, creato una volta
+        const mesh0 = p.members[0], gr = new T.Group();
+        gr.name = 'building-group:' + p.groupCode;
+        if (mesh0.parent && p.members.every((x) => x.parent === mesh0.parent)) {
+          mesh0.parent.add(gr);
+          for (const x of p.members) gr.add(x);
+          p.mesh = gr; p.members = [gr];
+        }
+      }
       for (const member of p.members) {
         member.updateWorldMatrix(true, false);
         if (!member.userData.edL0) member.userData.edL0 = member.matrix.clone();
@@ -635,9 +648,14 @@
   let primsFromDb = new Map(); // id della modifica → pezzo deformato
   function reapplyPrims() {
     const live = new Set(overrides.filter((o) => o.sorgente === 'primitiva' && (!o.stato || o.stato === 'da applicare')).map((o) => o.id));
-    for (const [id, p] of primsFromDb) if (!live.has(id) && p.mesh.parent) primRestore(p);
+    const isGroup = (p) => !!p.members && p.path.startsWith('building-group:');
+    // ripristino a due livelli, separati: prima i singoli solidi, poi i gruppi edificio
+    for (const lvl of [false, true]) for (const [id, p] of primsFromDb) if (isGroup(p) === lvl && !live.has(id) && p.mesh.parent) primRestore(p);
     primsFromDb = new Map();
-    for (const o of overrides) {
+    // si applicano sempre prima i gruppi building-group: e poi i singoli solidi
+    const isGroupEdit = (o) => /^building-group:/i.test(o.percorso || '');
+    const ordered = [...overrides.filter(isGroupEdit), ...overrides.filter((o) => !isGroupEdit(o))];
+    for (const o of ordered) {
       if (o.sorgente !== 'primitiva' || (o.stato && o.stato !== 'da applicare') || (!o.valore && !o.rimosso) || !o.originale) continue;
       const groupMatch = /^building-group:(CU\d+)$/i.exec(o.percorso || '');
       const p = groupMatch ? primitiveForBuilding(groupMatch[1].toUpperCase()) : (() => {
@@ -1740,8 +1758,14 @@
       if (value && typeof value === 'object') return Object.entries(value).map(([id, data]) => Object.assign({ id }, data));
       return [];
     };
+    // base: modifiche pubblicate; in modalità modifica si sovrappongono le bozze locali, voce per voce (una voce assente non è una rimozione)
+    const withBase = (docs) => {
+      const merged = new Map(remoteDocs().map((d) => [d.id, d]));
+      for (const d of docs) if (d && d.id) merged.set(d.id, d);
+      return [...merged.values()];
+    };
     if (!cl || typeof cl.use !== 'function') {
-      overrides = runtimeOnly ? remoteDocs() : localDocs();
+      overrides = withBase(runtimeOnly ? [] : localDocs());
       if (overrides.length) applyOverrides();
       return;
     }
@@ -1750,11 +1774,11 @@
       db = d; assets = a; myId = u ? await u.id() : null; // assets: null per chi non può modificare l'artifact (niente tasto foto)
     } catch (_) { db = null; }
     if (!db) {
-      overrides = runtimeOnly ? remoteDocs() : localDocs();
+      overrides = withBase(runtimeOnly ? [] : localDocs());
       if (overrides.length) applyOverrides();
       return;
     }
-    db.collection('modifiche').onSnapshot((snap) => { overrides = snap.docs.filter((x) => x.exists).map((x) => Object.assign({ id: x.id }, x.data())); if (!drag) applyOverrides(); }, () => {});
+    db.collection('modifiche').onSnapshot((snap) => { overrides = withBase(snap.docs.filter((x) => x.exists).map((x) => Object.assign({ id: x.id }, x.data()))); if (!drag) applyOverrides(); }, () => {});
     if (mode) setMode(mode);
   }
   function start() {
