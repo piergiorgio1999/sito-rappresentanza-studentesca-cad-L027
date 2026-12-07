@@ -586,7 +586,7 @@
         const u = o.userData || {};
         if (u.code === CODE || u.facadeCode === CODE) {
           if (on) { if (o.visible) { o.userData.castelnuovoHidden = true; o.visible = false; } }
-          else if (o.userData.castelnuovoHidden) { o.userData.castelnuovoHidden = false; o.visible = true; }
+          else if (o.userData.castelnuovoHidden) { o.userData.castelnuovoHidden = false; if (!o.userData.edHid) o.visible = true; }
         }
       });
     };

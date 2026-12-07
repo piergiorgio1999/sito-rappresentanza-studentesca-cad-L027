@@ -111,7 +111,7 @@
       '  <section aria-labelledby="h-prev">',
       '    <h2 id="h-prev">Anteprima</h2>',
       '    <div class="row" style="margin:0 0 10px"><button id="reloadPreview" class="btn" type="button">Ricarica anteprima</button></div>',
-      '    <iframe id="preview" title="Anteprima della mappa 3D" src="/campus-3d/?standalone=1"></iframe>',
+      '    <iframe id="preview" title="Anteprima della mappa 3D" src="/campus-3d/?standalone=1&edit=1"></iframe>',
       '    <p class="note">L\'anteprima legge l\'API come il sito pubblico: ricaricala dopo aver salvato.</p>',
       '    <h2 id="h-vers" style="margin-top:18px">Storico dei salvataggi</h2>',
       '    <div class="row" style="margin:0 0 10px"><button id="reloadVersions" class="btn" type="button">Aggiorna elenco</button></div>',
@@ -296,7 +296,7 @@
     });
     $('reloadPreview').addEventListener('click', function () {
       var f = $('preview');
-      f.src = '/campus-3d/?standalone=1&t=' + Date.now();
+      f.src = '/campus-3d/?standalone=1&edit=1&t=' + Date.now();
     });
 
     /* ---- Storico ---- */

@@ -303,7 +303,7 @@
         const u = o.userData || {};
         if (u.code === CODE || u.facadeCode === CODE) {
           if (on) { if (o.visible) { o.userData.fermiHidden = true; o.visible = false; } }
-          else if (o.userData.fermiHidden) { o.userData.fermiHidden = false; o.visible = true; }
+          else if (o.userData.fermiHidden) { o.userData.fermiHidden = false; if (!o.userData.edHid) o.visible = true; }
         }
       });
     };
