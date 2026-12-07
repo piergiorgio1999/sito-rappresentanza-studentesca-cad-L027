@@ -342,6 +342,7 @@
 ./site/functions/api/mappa-3d/restore.js
 ./site/functions/api/mappa-3d/versions.js
 ./site/functions/api/mappa-3d/versions/[id].js
+./site/functions/api/news.js
 ./site/icon-192.png
 ./site/icon-512.png
 ./site/icon-maskable-512.png
