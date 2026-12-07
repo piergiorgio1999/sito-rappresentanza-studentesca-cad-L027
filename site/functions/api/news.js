@@ -44,20 +44,23 @@ async function week(to) {
   if (!r.ok) throw new Error(`Google News ${r.status}`);
   const xml = await r.text();
   if (!xml.includes('<rss')) throw new Error('Google News: formato');
-  return parseFeed(xml).slice(0, PER_WEEK);
+  return parseFeed(xml).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, PER_WEEK);
 }
 
 export async function build(ed) {
-  const end = Date.parse(ed) + DAY;
+  const end = Date.parse(ed) + DAY; /* fine dell'edizione: nessun articolo oltre il suo giorno */
+  const cutoff = end;
   const res = await Promise.allSettled(Array.from({ length: WEEKS }, (_, i) => week(end - i * 7 * DAY)));
   const failed = res.filter((r) => r.status === 'rejected');
   failed.forEach((r) => console.log('news', String(r.reason)));
   const seen = new Set();
   const items = res.flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
+    .filter((n) => Date.parse(n.date) < cutoff)
     .filter((n) => { const k = n.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
     .sort((a, b) => (a.date < b.date ? 1 : -1));
   /* «error» dice al telefono di non tenere in memoria questa edizione */
-  return { edition: ed, items, ...(failed.length ? { error: true } : {}) };
+  const empty = items.length === 0;
+  return { edition: ed, items, ...(failed.length || empty ? { error: true } : {}) };
 }
 
 export async function onRequestGet({ request, waitUntil }) {
